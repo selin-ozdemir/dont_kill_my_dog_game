@@ -26,8 +26,8 @@ class GameAccessor:
         return self._dog.energy
 
     @property
-    def hunger(self):
-        return self._dog.hunger
+    def fullness(self):
+        return self._dog.fullness
 
     @property
     def hygiene(self):
@@ -53,8 +53,8 @@ class GameAccessor:
     def modify_energy(self, delta):
         self._dog.energy = max(0, min(100, self._dog.energy + delta))
 
-    def modify_hunger(self, delta):
-        self._dog.hunger = max(0, min(100, self._dog.hunger + delta))
+    def modify_fullness(self, delta):
+        self._dog.fullness = max(0, min(100, self._dog.fullness + delta))
 
     def modify_hygiene(self, delta):
         self._dog.hygiene = max(0, min(100, self._dog.hygiene + delta))
@@ -122,20 +122,22 @@ class Dog:
         self.name = name
         self.breed = breed
         self.energy = 80
-        self.hunger = 30
+        self.fullness = 70
         self.hygiene = 80
         self.is_alive = True
-    
+
     def play(self):
         self.energy -= 15
-        self.hunger += 5
+        self.fullness -= 5
         print(f"{self.name} had fun playing! 🎾")
-    
+
     def feed(self):
-        self.hunger -= 40
-        if self.hunger < 0:
-            self.hunger = 0
+        self.fullness += 40
+        if self.fullness > 100:
+            self.fullness = 100
         self.energy += 10
+        if self.energy > 100:
+            self.energy = 100
         print(f"{self.name} enjoyed the meal! 🍖")
     
     def sleep(self):
@@ -152,27 +154,27 @@ class Dog:
     def update_stats(self, decay_multiplier):
         # Stats naturally decay over time
         self.energy -= 1 * decay_multiplier
-        self.hunger += 1 * decay_multiplier
+        self.fullness -= 1 * decay_multiplier
         self.hygiene -= 0.5 * decay_multiplier
-        
+
         # Check if dog dies
         if self.energy <= 0:
             self.is_alive = False
             print(f"\n💔 {self.name} died from exhaustion!")
-        elif self.hunger >= 100:
+        elif self.fullness <= 0:
             self.is_alive = False
             print(f"\n💔 {self.name} died from starvation!")
         elif self.hygiene <= 0:
             self.is_alive = False
             print(f"\n💔 {self.name} died from poor hygiene!")
-    
+
     def show_stats(self):
         status = "ALIVE" if self.is_alive else "DEAD 💀"
         print(f"\n--- {self.name} ({self.breed}) - {status} ---")
         if self.is_alive:
-            print(f"Energy:  {self.energy:.1f}/100 {'⚠️' if self.energy < 30 else ''}")
-            print(f"Hunger:  {self.hunger:.1f}/100 {'⚠️' if self.hunger > 70 else ''}")
-            print(f"Hygiene: {self.hygiene:.1f}/100 {'⚠️' if self.hygiene < 30 else ''}")
+            print(f"Energy:   {self.energy:.1f}/100 {'⚠️' if self.energy < 30 else ''}")
+            print(f"Fullness: {self.fullness:.1f}/100 {'⚠️' if self.fullness < 30 else ''}")
+            print(f"Hygiene:  {self.hygiene:.1f}/100 {'⚠️' if self.hygiene < 30 else ''}")
 
 
 def clear_screen():
@@ -234,37 +236,42 @@ def play_game():
 
         # Show options
         print("\nWhat do you want to do?")
-        print("1. Play with dog (-15 energy, +5 hunger)")
-        print("2. Feed dog (-40 hunger, +10 energy)")
+        print("1. Play with dog (-15 energy, -5 fullness)")
+        print("2. Feed dog (+40 fullness, +10 energy, both capped at 100)")
         print("3. Let dog sleep (+30 energy)")
         print("4. Give dog a shower (+100 hygiene, -10 energy)")
         print("5. Do nothing (wait)")
 
-        choice = input("\nEnter your choice (1-5): ")
+        # Keep asking until we get a valid choice; invalid input doesn't cost a turn.
+        while True:
+            choice = input("\nEnter your choice (1-5): ")
 
-        if choice == "1":
-            dog.play()
-            game_state['score'] += 5
-            game_state['last_action'] = 'play'
-        elif choice == "2":
-            dog.feed()
-            game_state['score'] += 10
-            game_state['last_action'] = 'feed'
-        elif choice == "3":
-            dog.sleep()
-            game_state['score'] += 5
-            game_state['last_action'] = 'sleep'
-        elif choice == "4":
-            dog.shower()
-            game_state['score'] += 10
-            game_state['last_action'] = 'shower'
-        elif choice == "5":
-            print("You decided to wait...")
-            game_state['last_action'] = 'wait'
-        else:
-            print("Invalid choice! Try again.")
-            game_state['last_action'] = None
-            continue
+            if choice == "1":
+                dog.play()
+                game_state['score'] += 5
+                game_state['last_action'] = 'play'
+                break
+            elif choice == "2":
+                dog.feed()
+                game_state['score'] += 10
+                game_state['last_action'] = 'feed'
+                break
+            elif choice == "3":
+                dog.sleep()
+                game_state['score'] += 5
+                game_state['last_action'] = 'sleep'
+                break
+            elif choice == "4":
+                dog.shower()
+                game_state['score'] += 10
+                game_state['last_action'] = 'shower'
+                break
+            elif choice == "5":
+                print("You decided to wait...")
+                game_state['last_action'] = 'wait'
+                break
+            else:
+                print("Invalid choice! Try again.")
 
         # Plugin hook: on_action (after player takes action)
         if game_state['last_action']:

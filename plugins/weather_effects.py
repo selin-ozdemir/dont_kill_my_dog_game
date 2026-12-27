@@ -38,8 +38,8 @@ def on_turn_start(accessor):
 
     # Apply weather effects
     if weather == 'hot':
-        # Hot weather makes dog thirsty/hungry faster, loses energy
-        accessor.modify_hunger(2)
+        # Hot weather burns through fullness (thirst/hunger) faster, loses energy
+        accessor.modify_fullness(-2)
         accessor.modify_energy(-2)
     elif weather == 'cold':
         # Cold weather uses more energy to stay warm
